@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>どうやっても炎上するコンサルシミュレーター</title>
+<style>
+body{font-family:sans-serif;max-width:680px;margin:2em auto;padding:0 1em;background:#140b0b;color:#f3e9e9}
+h1{text-align:center;font-size:1.35em}
+#scene{background:#221014;border:1px solid #5a2b2b;border-radius:1em;padding:1.2em;min-height:9em;line-height:1.8}
+.btns{display:flex;flex-direction:column;gap:.6em;margin-top:1em}
+button{font-size:1em;padding:.8em 1em;border-radius:.8em;border:1px solid #8a4a4a;background:#2a1414;color:#f3e9e9;cursor:pointer;text-align:left}
+button:hover{background:#3d1b1b}
+#meter{margin:1em 0}
+.bar{height:12px;background:#332;border-radius:6px}.fill{height:100%;background:linear-gradient(90deg,#f5c542,#f06423,#e01b1b);border-radius:6px}
+.small{color:#b99;font-size:.85em;text-align:center}
+#end{font-size:1.2em;text-align:center;margin-top:1em}
+</style>
+</head>
+<body>
+<h1>🔥 どうやっても炎上するコンサルシミュレーター</h1>
+<p class="small">大手製造業の基幹システム刷新プロジェクト。あなたはコンサルタント。<br>どう立ち回っても、だいたい燃えます。正解ルートは1つだけ。</p>
+<div id="meter">炎上度 <div class="bar"><div class="fill" id="fill" style="width:0%"></div></div></div>
+<div id="scene"></div>
+<div class="btns" id="btns"></div>
+<div id="end"></div>
+<script>
+const N={
+ start:{t:"キックオフ当日。クライアントの役員から開口一番：「納期は絶対に動かせません。予算も増やせません。スコープも削れません」",f:5,c:[
+   ["「承知しました」と即答する", "g_sokutou"],
+   ["「3つ同時は物理的に不可能です」と正直に言う", "g_seijitsu"],
+   ["「持ち帰って検討します」と時間を稼ぐ", "g_mochikaeri"]]},
+ // --- 即答ルート ---
+ g_sokutou:{t:"即答した。チームは拍手、役員は満足。しかし要件定義の初日に判明：現場は新システムの存在自体を知らなかった。",f:20,c:[
+   ["現場を回って根回しする", "g_nemawashi"],
+   ["役員に「現場の協力が必要です」と直訴する", "g_jikiso"]]},
+ g_nemawashi:{t:"根回しは順調だった。しかし回った先の課長が「前のベンダーと話が違う」と言い出した。議事録は無い。",f:35,c:[
+   ["議事録が無いことを認めて謝る", "g_ayamari"],
+   ["「口頭で合意済みです」と押し通す", "g_oshitoosu"]]},
+ g_ayamari:{t:"謝ったら「謝る暇があるなら資料を作れ」と倍の宿題が出た。資料は完璧に仕上がった。ただし誰も読んでいない。",f:50,c:[
+   ["読まれるまで毎日説明会を開く", "g_setumeikai"],
+   ["読んだことにして進める", "g_yondasato"]]},
+ g_setumeikai:{t:"説明会3日目、参加者の1人がXに投稿した。「コンサルの説明会、今日も誰も聞いてない」――バズった。",f:75,c:[
+   ["投稿者に連絡して削除を頼む", "g_sakujo"],
+   ["無視して説明会を続ける", "g_mushi"]]},
+ g_sakujo:{t:"削除依頼のDMがスクショされて拡散。「口封じか」と第二波が来た。ニュースサイトが拾った。",f:95,c:[["燃え尽きる", "end_1"]]},
+ g_mushi:{t:"無視したが、別の参加者が「説明会の資料、去年の他社案件の使い回しでは」と指摘。確認したら本当にそうだった。前任者の置き土産である。",f:95,c:[["燃え尽きる", "end_2"]]},
+ g_yondasato:{t:"読んだことにして進めた結果、テスト工程で「こんな仕様聞いてない」が300件発生した。",f:85,c:[["燃え尽きる", "end_3"]]},
+ g_oshitoosu:{t:"押し通した翌週、課長が役員に直談判。「話が違う」の証拠として、あなたの即答キックオフの録音が出てきた。",f:80,c:[["燃え尽きる", "end_4"]]},
+ g_jikiso:{t:"役員は「現場のことは現場で」と取り合わなかった。現場では「役員とコンサルで決めた話」と伝わり、誰も協力しなくなった。",f:70,c:[["燃え尽きる", "end_5"]]},
+ // --- 正直ルート ---
+ g_seijitsu:{t:"正直に言った。会議室が凍った。役員は「では何ならできるのか、来週までに」と言って退席した。",f:15,c:[
+   ["トレードオフ表を作って3案提示する", "g_3an"],
+   ["とりあえず増員見積もりを出す", "g_zouin"]]},
+ g_3an:{t:"3案提示は好評だった。しかし選ばれたのは「全部いいとこ取り」の第4案だった。そんな案は出していない。",f:40,c:[
+   ["第4案の不可能さを資料で証明する", "g_shomei"],
+   ["第4案を「検討中」として引き延ばす", "g_hikinobasu"]]},
+ g_shomei:{t:"証明資料は完璧だった。役員は理解した。理解した上で「でもやれ」と言った。",f:60,c:[["燃え尽きる", "end_6"]]},
+ g_hikinobasu:{t:"引き延ばしの間に、役員の秘書が「第4案で進んでいる」と全社メールを送った。もう後には引けない。",f:75,c:[["燃え尽きる", "end_7"]]},
+ g_zouin:{t:"増員見積もりが通った。投入されたのは新卒と、別プロジェクトを炎上させて空いたベテランだった。",f:55,c:[["燃え尽きる", "end_8"]]},
+ // --- 持ち帰りルート（正解はここ） ---
+ g_mochikaeri:{t:"持ち帰った。社内で検討すると、先輩が言った。「あの役員、去年の案件でも同じこと言って、最後は納期を動かした」",f:5,c:[
+   ["去年の案件の経緯を調べる", "g_keii"],
+   ["気にせず標準的な計画を出す", "g_hyoujun"]]},
+ g_keii:{t:"去年の案件では、動かせないはずの納期が「会計期の都合」で動いていた。本当の制約は納期ではなく、役員のメンツと決算説明だった。",f:5,c:[
+   ["決算説明に間に合う「見せ方」を先に提案する", "g_misekata"],
+   ["調べた経緯をそのまま役員にぶつける", "g_butukeru"]]},
+ g_butukeru:{t:"「去年は動いたじゃないですか」――正論は人を怒らせるためにある。担当役員は交代し、プロジェクトは振り出しに戻った。",f:65,c:[["燃え尽きる", "end_9"]]},
+ g_hyoujun:{t:"標準的な計画は「去年と同じ失敗をする気か」と一蹴された。去年の話を誰も教えてくれなかったのに。",f:45,c:[["燃え尽きる", "end_10"]]},
+ g_misekata:{t:"決算説明用のダッシュボードと進捗の見せ方を先に固めた。役員は満足し、「細部は任せる」と言った。初めて実務の話ができる状態になった。",f:0,c:[
+   ["現場のキーパーソンを先に押さえる", "g_keyperson"],
+   ["すぐに要件定義を始める", "g_youken"]]},
+ g_youken:{t:"要件定義は順調だった。しかし現場の誰も本音を言っていない感覚がある。キーパーソン不在のまま進めた代償は、後で来る。",f:30,c:[["燃え尽きる", "end_11"]]},
+ g_keyperson:{t:"現場のキーパーソンは工場長の右腕だった。彼が「この順番なら止めずに済む」と言った瞬間、計画が初めて現実になった。稼働は無事完了。炎上ゼロ。",f:0,c:[["唯一の正解ルートを完走する", "end_true"]]},
+ // --- エンディング ---
+ end_1:{end:"🔥 炎上エンド No.1「口封じ」：削除依頼は、頼んだ時点で第二の燃料である。"},
+ end_2:{end:"🔥 炎上エンド No.2「使い回し」：前任者の資料は、前任者の地雷である。"},
+ end_3:{end:"🔥 炎上エンド No.3「聞いてない300件」：読んだことにした資料は、テスト工程で必ず復讐する。"},
+ end_4:{end:"🔥 炎上エンド No.4「録音」：即答は録音されている。即答は録音されている。"},
+ end_5:{end:"🔥 炎上エンド No.5「伝言ゲーム」：現場と役員の間に立つ者は、両方から燃やされる。"},
+ end_6:{end:"🔥 炎上エンド No.6「理解した上で、やれ」：正しさは免罪符にならない。"},
+ end_7:{end:"🔥 炎上エンド No.7「全社メール」：引き延ばしは、誰かの送信ボタンで終わる。"},
+ end_8:{end:"🔥 炎上エンド No.8「炎上土壌」：空いたベテランには、空いた理由がある。"},
+ end_9:{end:"🔥 炎上エンド No.9「正論」：正論は正しい。だから燃える。"},
+ end_10:{end:"🔥 炎上エンド No.10「去年の話」：教えてもらえなかったことは、知らなかったことにならない。"},
+ end_11:{end:"🔥 炎上エンド No.11「本音不在」：本音は工程表の後半で回収される。だいたい手遅れの形で。"},
+ end_true:{end:"🏆 正解エンド：制約の正体は「納期」ではなく「決算説明とメンツ」だった。燃える前に制約の正体を特定し、見せ方を先に固め、現場のキーパーソンを押さえた者だけが完走できる。……なお、この正解にたどり着ける確率は、実際の案件でもだいたいこんなものである。"},
+};
+let cur="start";
+function show(id){
+  cur=id; const n=N[id];
+  document.getElementById('fill').style.width=n.f+'%';
+  document.getElementById('scene').textContent=n.t||"";
+  const b=document.getElementById('btns'), e=document.getElementById('end');
+  if(n.end){ b.innerHTML='<button onclick="show(\'start\')">最初から（また燃える）</button>'; e.textContent=n.end; }
+  else{ e.textContent=""; b.innerHTML=n.c.map(([l,to])=>`<button onclick="show('${to}')">${l}</button>`).join(''); }
+}
+show('start');
+</script>
+</body>
+</html>
